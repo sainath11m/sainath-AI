@@ -1,8 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="en">
-<head><link rel="manifest" href="./manifest.json">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101522">
+<link rel="manifest" href="./manifest.json">
 <title>Sainath AI Trading Agent</title>
 
 <style>
@@ -24,7 +27,10 @@ body {
 
 h2 { margin-bottom: 4px; }
 
-.muted { color: #9ba6bb; font-size: 13px; }
+.muted {
+  color: #9ba6bb;
+  font-size: 13px;
+}
 
 .card {
   background: #1c2638;
@@ -70,6 +76,14 @@ button {
   margin-top: 15px;
 }
 
+button:disabled {
+  opacity: .5;
+}
+
+.green { color: #42d69b; }
+.red { color: #ff6868; }
+.yellow { color: #f5c451; }
+
 .footer {
   text-align: center;
   margin-top: 25px;
@@ -86,25 +100,39 @@ button {
     <h2>SAINATH AI</h2>
     <div class="muted">Trading Intelligence System</div>
   </div>
-  <div>🟢 ONLINE</div>
+  <div id="connection" class="yellow">CONNECTING...</div>
 </div>
 
 <div class="card">
   <div class="muted">TRADING INSTRUMENT</div>
   <h2>EUR / USD</h2>
-  <div class="price">1.08500</div>
-  <div class="muted">DEMO PRICE — NOT LIVE DATA</div>
+  <div class="price" id="price">Loading...</div>
+  <div class="muted" id="priceStatus">
+    Connecting to market feed...
+  </div>
+  <div class="muted" id="lastUpdate"></div>
 </div>
 
 <div class="grid">
+
   <div class="card">
     <div class="muted">RSI (14)</div>
-    <div class="value">--</div>
+    <div class="value" id="rsi">--</div>
   </div>
 
   <div class="card">
     <div class="muted">MACD</div>
-    <div class="value">--</div>
+    <div class="value" id="macd">--</div>
+  </div>
+
+  <div class="card">
+    <div class="muted">EMA 20</div>
+    <div class="value" id="ema20">--</div>
+  </div>
+
+  <div class="card">
+    <div class="muted">EMA 50</div>
+    <div class="value" id="ema50">--</div>
   </div>
 
   <div class="card">
@@ -114,8 +142,9 @@ button {
 
   <div class="card">
     <div class="muted">MODE</div>
-    <div class="value">PAPER</div>
+    <div class="value green">PAPER</div>
   </div>
+
 </div>
 
 <div class="card">
@@ -124,36 +153,264 @@ button {
   <div class="muted" id="reason">
     Waiting for market data.
   </div>
-  <button onclick="analyse()">TEST ANALYSIS</button>
+
+  <button id="refreshBtn" onclick="loadData()">
+    REFRESH MARKET DATA
+  </button>
 </div>
 
 <div class="card">
   <div class="muted">TRADING STATUS</div>
   <h3>Real trades: DISABLED</h3>
-  <p class="muted">Paper trading and strategy testing only.</p>
+  <p class="muted">
+    Paper trading and strategy testing only.
+  </p>
+  <p class="muted" id="candleStatus">
+    Waiting for 15-minute candles.
+  </p>
 </div>
 
 <div class="footer">
-  SAINATH AI TRADING AGENT · VERSION 1.0
+  SAINATH AI TRADING AGENT · VERSION 2.0
 </div>
 
 <script>
-function analyse() {
-  document.getElementById("signal").innerText = "WAIT";
 
-  document.getElementById("reason").innerText =
-    "No live market data connected. Analysis is not available yet.";
+const API = "https://biquote.io/api";
+let busy = false;
+
+function ema(values, period) {
+  const k = 2 / (period + 1);
+  let result = values[0];
+
+  for (let i = 1; i < values.length; i++) {
+    result = values[i] * k + result * (1 - k);
+  }
+
+  return result;
 }
+
+function calculateRSI(values, period = 14) {
+  if (values.length <= period) return null;
+
+  let gains = 0;
+  let losses = 0;
+
+  for (let i = 1; i <= period; i++) {
+    const diff = values[i] - values[i - 1];
+    if (diff > 0) gains += diff;
+    else losses -= diff;
+  }
+
+  let avgGain = gains / period;
+  let avgLoss = losses / period;
+
+  for (let i = period + 1; i < values.length; i++) {
+    const diff = values[i] - values[i - 1];
+
+    avgGain = (avgGain * (period - 1) +
+      Math.max(diff, 0)) / period;
+
+    avgLoss = (avgLoss * (period - 1) +
+      Math.max(-diff, 0)) / period;
+  }
+
+  if (avgLoss === 0) return 100;
+
+  return 100 - (100 / (1 + avgGain / avgLoss));
+}
+
+function calculateMACD(values) {
+  if (values.length < 35) return null;
+
+  let fast = [];
+  let slow = [];
+
+  for (let i = 0; i < values.length; i++) {
+    fast.push(ema(values.slice(0, i + 1), 12));
+    slow.push(ema(values.slice(0, i + 1), 26));
+  }
+
+  const line = fast.map((v, i) => v - slow[i]);
+  const signal = ema(line.slice(25), 9);
+
+  return {
+    line: line[line.length - 1],
+    signal: signal
+  };
+}
+
+function showSignal(signal, reason) {
+  const el = document.getElementById("signal");
+
+  el.innerText = signal;
+  el.className = "signal " +
+    (signal === "BUY" ? "green" :
+    signal === "SELL" ? "red" : "yellow");
+
+  document.getElementById("reason").innerText = reason;
+}
+
+async function loadData() {
+
+  if (busy) return;
+
+  busy = true;
+
+  const btn = document.getElementById("refreshBtn");
+  btn.disabled = true;
+  btn.innerText = "UPDATING...";
+
+  document.getElementById("connection").innerText =
+    "CONNECTING...";
+
+  showSignal("WAIT", "Updating market information...");
+
+  try {
+
+    const responses = await Promise.all([
+      fetch(API + "/EURUSD?allowStale=false"),
+      fetch(API + "/EURUSD/ohlc?interval=15m&limit=100")
+    ]);
+
+    if (!responses[0].ok || !responses[1].ok) {
+      throw new Error("Market data unavailable");
+    }
+
+    const tick = await responses[0].json();
+    const candleData = await responses[1].json();
+
+    if (!tick.mid || !Array.isArray(candleData.bars)) {
+      throw new Error("Invalid market response");
+    }
+
+    const age = tick.quoteAgeSeconds;
+
+    if (tick.marketState !== "open" ||
+        tick.stale === true ||
+        (typeof age === "number" && age > 300)) {
+
+      throw new Error("Market feed is stale or closed");
+    }
+
+    const bars = candleData.bars
+      .filter(b => !b.isOpen)
+      .sort((a, b) =>
+        new Date(a.openTime) - new Date(b.openTime)
+      );
+
+    if (bars.length < 60) {
+      throw new Error("Not enough completed candles");
+    }
+
+    const closes = bars.map(b => Number(b.close));
+
+    if (closes.some(v => !Number.isFinite(v))) {
+      throw new Error("Invalid candle prices");
+    }
+
+    const rsi = calculateRSI(closes);
+    const macd = calculateMACD(closes);
+    const e20 = ema(closes, 20);
+    const e50 = ema(closes, 50);
+
+    if (rsi === null || macd === null) {
+      throw new Error("Indicator calculation incomplete");
+    }
+
+    document.getElementById("price").innerText =
+      Number(tick.mid).toFixed(5);
+
+    document.getElementById("priceStatus").innerText =
+      "LIVE INDICATIVE PRICE · " + tick.source;
+
+    document.getElementById("lastUpdate").innerText =
+      "Quote time: " + new Date(tick.timestamp).toLocaleString();
+
+    document.getElementById("rsi").innerText =
+      rsi.toFixed(2);
+
+    document.getElementById("macd").innerText =
+      macd.line.toFixed(6);
+
+    document.getElementById("ema20").innerText =
+      e20.toFixed(5);
+
+    document.getElementById("ema50").innerText =
+      e50.toFixed(5);
+
+    document.getElementById("connection").innerText =
+      "🟢 LIVE DATA";
+
+    document.getElementById("connection").className =
+      "green";
+
+    document.getElementById("candleStatus").innerText =
+      "Completed 15-minute candles: " + bars.length;
+
+    analyseMarket(rsi, macd, e20, e50);
+
+  } catch (error) {
+
+    document.getElementById("connection").innerText =
+      "🔴 DATA ERROR";
+
+    document.getElementById("priceStatus").innerText =
+      error.message;
+
+    showSignal("WAIT",
+      "No reliable market data. Trading analysis paused.");
+
+    console.error(error);
+
+  } finally {
+
+    busy = false;
+    btn.disabled = false;
+    btn.innerText = "REFRESH MARKET DATA";
+
+  }
+}
+
+function analyseMarket(rsi, macd, e20, e50) {
+
+  const bullish =
+    e20 > e50 &&
+    macd.line > macd.signal &&
+    rsi >= 50 &&
+    rsi < 68;
+
+  const bearish =
+    e20 < e50 &&
+    macd.line < macd.signal &&
+    rsi <= 50 &&
+    rsi > 32;
+
+  if (bullish) {
+
+    showSignal("BUY",
+      "Bullish trend alignment. Paper signal only.");
+
+  } else if (bearish) {
+
+    showSignal("SELL",
+      "Bearish trend alignment. Paper signal only.");
+
+  } else {
+
+    showSignal("WAIT",
+      "Indicators are not sufficiently aligned. No trade.");
+
+  }
+}
+
+// Initial connection
+loadData();
+
+// Refresh quote and candles periodically
+setInterval(loadData, 60000);
+
 </script>
 
-</body><script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .then(() => console.log("Sainath AI ready"))
-      .catch(error => console.log(error));
-  });
-}
-</script>
+</body>
 </html>
-
