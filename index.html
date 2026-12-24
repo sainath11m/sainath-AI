@@ -1,1 +1,151 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<title>Sainath AI Trading Agent</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 18px;
+  background: #101522;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+h2 { margin-bottom: 4px; }
+
+.muted { color: #9ba6bb; font-size: 13px; }
+
+.card {
+  background: #1c2638;
+  padding: 18px;
+  border-radius: 14px;
+  margin-top: 16px;
+}
+
+.price {
+  font-size: 30px;
+  font-weight: bold;
+  margin: 12px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.value {
+  font-size: 21px;
+  font-weight: bold;
+  margin-top: 10px;
+}
+
+.signal {
+  font-size: 27px;
+  font-weight: bold;
+  color: #f5c451;
+  margin: 12px 0;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  border: 0;
+  border-radius: 10px;
+  background: #3278ed;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  margin-top: 15px;
+}
+
+.footer {
+  text-align: center;
+  margin-top: 25px;
+  color: #9ba6bb;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <div>
+    <h2>SAINATH AI</h2>
+    <div class="muted">Trading Intelligence System</div>
+  </div>
+  <div>🟢 ONLINE</div>
+</div>
+
+<div class="card">
+  <div class="muted">TRADING INSTRUMENT</div>
+  <h2>EUR / USD</h2>
+  <div class="price">1.08500</div>
+  <div class="muted">DEMO PRICE — NOT LIVE DATA</div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="muted">RSI (14)</div>
+    <div class="value">--</div>
+  </div>
+
+  <div class="card">
+    <div class="muted">MACD</div>
+    <div class="value">--</div>
+  </div>
+
+  <div class="card">
+    <div class="muted">EXPIRY</div>
+    <div class="value">15 MIN</div>
+  </div>
+
+  <div class="card">
+    <div class="muted">MODE</div>
+    <div class="value">PAPER</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="muted">AI MARKET DECISION</div>
+  <div class="signal" id="signal">WAIT</div>
+  <div class="muted" id="reason">
+    Waiting for market data.
+  </div>
+  <button onclick="analyse()">TEST ANALYSIS</button>
+</div>
+
+<div class="card">
+  <div class="muted">TRADING STATUS</div>
+  <h3>Real trades: DISABLED</h3>
+  <p class="muted">Paper trading and strategy testing only.</p>
+</div>
+
+<div class="footer">
+  SAINATH AI TRADING AGENT · VERSION 1.0
+</div>
+
+<script>
+function analyse() {
+  document.getElementById("signal").innerText = "WAIT";
+
+  document.getElementById("reason").innerText =
+    "No live market data connected. Analysis is not available yet.";
+}
+</script>
+
+</body>
+</html>
