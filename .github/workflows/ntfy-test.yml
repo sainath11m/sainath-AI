@@ -1,0 +1,23 @@
+name: SAINATH AI - ntfy test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  send-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send test notification
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          if [ -z "$NTFY_TOPIC" ]; then
+            echo "Missing NTFY_TOPIC repository secret"
+            exit 1
+          fi
+          curl --fail --silent --show-error \
+            -H "Title: SAINATH AI connection test" \
+            -H "Priority: default" \
+            -H "Tags: white_check_mark" \
+            -d "Bro, SAINATH AI is connected to ntfy. Test notification successful!" \
+            "https://ntfy.sh/$NTFY_TOPIC"
