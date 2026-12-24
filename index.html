@@ -90,6 +90,22 @@ button:disabled {
   color: #9ba6bb;
   font-size: 12px;
 }
+
+/* Paper wallet and controls */
+.panel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stat{background:#121b2b;border-radius:10px;padding:13px}
+.stat .muted{font-size:12px}.stat strong{display:block;font-size:20px;margin-top:7px;overflow-wrap:anywhere}
+.controls{display:flex;gap:10px;flex-wrap:wrap}
+.controls button{flex:1;min-width:135px}
+button.secondary{background:#46536a}
+button.active{background:#16845d}
+input{width:100%;padding:12px;border-radius:8px;border:1px solid #46536a;background:#101522;color:white;font-size:16px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #344056;white-space:nowrap}
+.table-wrap{overflow-x:auto}
+.small-note{font-size:12px;color:#9ba6bb;line-height:1.5}
+@media(max-width:480px){body{padding:12px}.panel-grid{grid-template-columns:1fr 1fr}.stat strong{font-size:17px}}
+
 </style>
 </head>
 
@@ -170,6 +186,55 @@ button:disabled {
   </p>
 </div>
 
+
+<div class="card">
+  <div class="muted">SAINATH AI · PAPER WALLET</div>
+  <div class="panel-grid" style="margin-top:12px">
+    <div class="stat"><div class="muted">VIRTUAL BALANCE</div><strong id="walletBalance">$1,000.00</strong></div>
+    <div class="stat"><div class="muted">AVAILABLE BALANCE</div><strong id="availableBalance">$1,000.00</strong></div>
+    <div class="stat"><div class="muted">TODAY'S P/L</div><strong id="dailyPL">$0.00</strong></div>
+    <div class="stat"><div class="muted">TRADES TODAY</div><strong id="tradeCount">0 / 10</strong></div>
+  </div>
+  <div class="small-note" style="margin-top:10px">Starting balance: $1,000 · Risk: 1% of current balance per trade · Maximum: 10 trades/day · No martingale.</div>
+</div>
+
+<div class="card">
+  <div class="muted">SIGNAL & EXECUTION MODES</div>
+  <p class="small-note">Mode A monitors signals for you. Mode B can open simulated paper trades automatically. Both can run together; real-money execution is not connected.</p>
+  <div class="controls">
+    <button id="modeAButton" class="active secondary" onclick="toggleModeA()">MODE A · SIGNALS ON</button>
+    <button id="modeBButton" class="secondary" onclick="toggleModeB()">MODE B · AUTO PAPER OFF</button>
+  </div>
+  <div class="small-note" id="modeStatus" style="margin-top:10px">Signal monitor active. Automatic paper entries are off.</div>
+  <button id="manualTradeButton" onclick="recordManualTrade()" class="secondary">RECORD CURRENT SIGNAL AS PAPER TRADE</button>
+</div>
+
+<div class="card">
+  <div class="muted">PRICING WINDOW</div>
+  <div class="panel-grid" style="margin-top:12px">
+    <div class="stat"><div class="muted">CURRENT MARKET PRICE</div><strong id="currentMarketPrice">--</strong></div>
+    <div class="stat"><div class="muted">LAST ENTRY PRICE</div><strong id="lastEntryPrice">--</strong></div>
+    <div class="stat"><div class="muted">OPEN TRADE / EXPIRY</div><strong id="openTradeStatus">No open trade</strong></div>
+    <div class="stat"><div class="muted">PAYOUT ASSUMPTION</div><strong id="payoutDisplay">80%</strong></div>
+  </div>
+  <label class="small-note" for="payoutInput">Paper payout assumption (%) — set this to the payout shown by your platform</label>
+  <input id="payoutInput" type="number" min="1" max="100" value="80" step="1" onchange="updatePayout()">
+  <div class="small-note">This payout is a user-set simulation assumption, not a live IQ Option quote. Market price feed is indicative and may differ from a broker's executable price.</div>
+</div>
+
+<div class="card">
+  <div class="muted">PAPER TRADE HISTORY</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>Side</th><th>Entry</th><th>Exit</th><th>Stake</th><th>Result</th><th>P/L</th></tr></thead>
+      <tbody id="tradeHistory"><tr><td colspan="7" class="muted">No paper trades yet.</td></tr></tbody>
+    </table>
+  </div>
+  <div class="small-note" id="riskStatus" style="margin-top:10px">Safety stop: after 2 consecutive losses, automatic entries pause for the day.</div>
+  <button class="secondary" onclick="resetPaperAccount()">RESET PAPER ACCOUNT</button>
+  <div class="small-note">Reset clears this browser's local paper-trading history and restores the virtual balance to $1,000.</div>
+</div>
+
 <div class="footer">
   SAINATH AI TRADING AGENT · VERSION 2.0
 </div>
@@ -241,6 +306,7 @@ function calculateMACD(values) {
 }
 
 function showSignal(signal, reason) {
+  currentSignal = signal;
   const el = document.getElementById("signal");
 
   el.innerText = signal;
@@ -348,7 +414,12 @@ async function loadData() {
     document.getElementById("candleStatus").innerText =
       "Completed 15-minute candles: " + bars.length;
 
+    currentMarketPrice = Number(tick.mid);
+    document.getElementById("currentMarketPrice").innerText = currentMarketPrice.toFixed(5);
     analyseMarket(rsi, macd, e20, e50);
+    settlePaperTrade();
+    processAutoPaper();
+    renderPaper();
 
   } catch (error) {
 
@@ -403,6 +474,108 @@ function analyseMarket(rsi, macd, e20, e50) {
 
   }
 }
+
+
+/* Local paper-account simulation. This runs only while this dashboard is open. */
+const PAPER_KEY = "sainath_ai_paper_v1";
+let currentMarketPrice = null;
+let currentSignal = "WAIT";
+let modeAEnabled = true;
+let modeBEnabled = false;
+let paper = loadPaperState();
+
+function loadPaperState(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(PAPER_KEY) || "null");
+    if (saved && typeof saved.balance === "number" && Array.isArray(saved.history)) return saved;
+  } catch(e) {}
+  return {balance:1000, history:[], open:null, consecutiveLosses:0, dayKey:todayKey(), dailyStart:1000, payout:80};
+}
+function todayKey(){ return new Date().toLocaleDateString("en-CA"); }
+function persistPaper(){ localStorage.setItem(PAPER_KEY, JSON.stringify(paper)); }
+function money(v){ return "$" + Number(v).toFixed(2); }
+function rolloverDay(){
+  const key=todayKey();
+  if(paper.dayKey!==key){ paper.dayKey=key; paper.dailyStart=paper.balance; paper.consecutiveLosses=0; persistPaper(); }
+}
+function tradesToday(){ rolloverDay(); return paper.history.filter(t=>t.dayKey===paper.dayKey).length + (paper.open && paper.open.dayKey===paper.dayKey ? 1 : 0); }
+function updatePayout(){
+  const v=Number(document.getElementById("payoutInput").value);
+  if(!Number.isFinite(v)||v<1||v>100){ document.getElementById("payoutInput").value=paper.payout; return; }
+  paper.payout=v; persistPaper(); renderPaper();
+}
+function setModes(){
+  const a=document.getElementById("modeAButton"), b=document.getElementById("modeBButton");
+  a.textContent=modeAEnabled?"MODE A · SIGNALS ON":"MODE A · SIGNALS OFF";
+  b.textContent=modeBEnabled?"MODE B · AUTO PAPER ON":"MODE B · AUTO PAPER OFF";
+  a.className=modeAEnabled?"active":"secondary";
+  b.className=modeBEnabled?"active":"secondary";
+  document.getElementById("modeStatus").textContent =
+    (modeAEnabled?"Signal monitor active. ":"Signal monitor paused. ") +
+    (modeBEnabled?"Automatic paper entries enabled.":"Automatic paper entries are off.");
+  document.getElementById("manualTradeButton").disabled=!modeAEnabled;
+}
+function toggleModeA(){ modeAEnabled=!modeAEnabled; setModes(); }
+function toggleModeB(){ modeBEnabled=!modeBEnabled; setModes(); }
+function openPaperTrade(side){
+  rolloverDay();
+  if(!["BUY","SELL"].includes(side) || !Number.isFinite(currentMarketPrice)) return false;
+  if(paper.open){ alert("A paper trade is already open. Wait for its expiry."); return false; }
+  if(tradesToday()>=10){ alert("Daily paper-trade limit reached (10)."); return false; }
+  if(paper.consecutiveLosses>=2){ alert("Safety stop active after 2 consecutive losses. No more entries today."); return false; }
+  const stake=Math.round(paper.balance*0.01*100)/100;
+  if(stake<=0 || stake>paper.balance) return false;
+  const now=Date.now();
+  paper.open={side,entry:currentMarketPrice,stake,payout:paper.payout,openedAt:now,expiresAt:now+15*60*1000,dayKey:paper.dayKey};
+  persistPaper(); renderPaper(); return true;
+}
+function recordManualTrade(){
+  if(!modeAEnabled){ alert("Turn Mode A on to record a signal."); return; }
+  if(!["BUY","SELL"].includes(currentSignal)){ alert("There is no active BUY or SELL signal."); return; }
+  if(!openPaperTrade(currentSignal)) return;
+  alert("Paper trade recorded. It will be evaluated after the 15-minute expiry using the next available market quote.");
+}
+function processAutoPaper(){
+  if(modeBEnabled && modeAEnabled && ["BUY","SELL"].includes(currentSignal) && !paper.open){
+    openPaperTrade(currentSignal);
+  }
+}
+function settlePaperTrade(){
+  if(!paper.open || !Number.isFinite(currentMarketPrice)) return;
+  if(Date.now()<paper.open.expiresAt) return;
+  const t=paper.open, exit=currentMarketPrice;
+  let result="DRAW", pnl=0;
+  if(exit!==t.entry){
+    const win=t.side==="BUY" ? exit>t.entry : exit<t.entry;
+    if(win){ result="WIN"; pnl=t.stake*t.payout/100; paper.consecutiveLosses=0; }
+    else { result="LOSS"; pnl=-t.stake; paper.consecutiveLosses++; }
+  }
+  paper.balance=Math.round((paper.balance+pnl)*100)/100;
+  paper.history.unshift({time:t.openedAt,dayKey:t.dayKey,side:t.side,entry:t.entry,exit,stake:t.stake,result,pnl});
+  paper.open=null; persistPaper(); renderPaper();
+}
+function renderPaper(){
+  rolloverDay();
+  const reserved=paper.open?paper.open.stake:0;
+  const pl=paper.history.filter(t=>t.dayKey===paper.dayKey).reduce((s,t)=>s+t.pnl,0);
+  document.getElementById("walletBalance").textContent=money(paper.balance);
+  document.getElementById("availableBalance").textContent=money(paper.balance-reserved);
+  const plEl=document.getElementById("dailyPL"); plEl.textContent=money(pl); plEl.className=pl>=0?"green":"red";
+  document.getElementById("tradeCount").textContent=tradesToday()+" / 10";
+  document.getElementById("lastEntryPrice").textContent=paper.open?Number(paper.open.entry).toFixed(5):(paper.history[0]?Number(paper.history[0].entry).toFixed(5):"--");
+  document.getElementById("openTradeStatus").textContent=paper.open?("Expires "+new Date(paper.open.expiresAt).toLocaleTimeString()):"No open trade";
+  document.getElementById("payoutDisplay").textContent=paper.payout+"%";
+  document.getElementById("payoutInput").value=paper.payout;
+  document.getElementById("riskStatus").textContent=paper.consecutiveLosses>=2?"SAFETY STOP ACTIVE: 2 consecutive losses. Automatic entries paused for today.":"Safety stop: after 2 consecutive losses, automatic entries pause for the day.";
+  const rows=paper.history.slice(0,20).map(t=>"<tr><td>"+new Date(t.time).toLocaleTimeString()+"</td><td>"+t.side+"</td><td>"+Number(t.entry).toFixed(5)+"</td><td>"+Number(t.exit).toFixed(5)+"</td><td>"+money(t.stake)+"</td><td>"+t.result+"</td><td>"+money(t.pnl)+"</td></tr>").join("");
+  document.getElementById("tradeHistory").innerHTML=rows||'<tr><td colspan="7" class="muted">No paper trades yet.</td></tr>';
+}
+function resetPaperAccount(){
+  if(!confirm("Reset the virtual account to $1,000 and erase this browser's paper-trade history?")) return;
+  paper={balance:1000,history:[],open:null,consecutiveLosses:0,dayKey:todayKey(),dailyStart:1000,payout:80};
+  persistPaper(); renderPaper();
+}
+
 
 // Initial connection
 loadData();
