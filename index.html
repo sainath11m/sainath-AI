@@ -369,6 +369,7 @@ async function loadData() {
       throw new Error("Not enough completed candles");
     }
 
+    latestClosedCandleKey = String(bars[bars.length-1].openTime);
     const closes = bars.map(b => Number(b.close));
 
     if (closes.some(v => !Number.isFinite(v))) {
@@ -479,6 +480,8 @@ function analyseMarket(rsi, macd, e20, e50) {
 /* Local paper-account simulation. This runs only while this dashboard is open. */
 const PAPER_KEY = "sainath_ai_paper_v1";
 let currentMarketPrice = null;
+let latestClosedCandleKey = null;
+let lastAutoSignalKey = null;
 let currentSignal = "WAIT";
 let modeAEnabled = true;
 let modeBEnabled = false;
@@ -536,7 +539,9 @@ function recordManualTrade(){
   alert("Paper trade recorded. It will be evaluated after the 15-minute expiry using the next available market quote.");
 }
 function processAutoPaper(){
-  if(modeBEnabled && modeAEnabled && ["BUY","SELL"].includes(currentSignal) && !paper.open){
+  const key=latestClosedCandleKey ? latestClosedCandleKey+"_"+currentSignal : null;
+  if(modeBEnabled && modeAEnabled && key && key!==lastAutoSignalKey && ["BUY","SELL"].includes(currentSignal) && !paper.open){
+    lastAutoSignalKey=key;
     openPaperTrade(currentSignal);
   }
 }
