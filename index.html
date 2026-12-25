@@ -320,127 +320,123 @@ function showSignal(signal, reason) {
 async function loadData() {
 
   if (busy) return;
-
   busy = true;
 
   const btn = document.getElementById("refreshBtn");
   btn.disabled = true;
   btn.innerText = "UPDATING...";
-
-  document.getElementById("connection").innerText =
-    "CONNECTING...";
-
-  showSignal("WAIT", "Updating market information...");
+  document.getElementById("connection").innerText = "CHECKING FEED...";
+  showSignal("WAIT", "Checking quote freshness and completed candles...");
 
   try {
-
-    const responses = await Promise.all([
-      fetch(API + "/EURUSD?allowStale=false"),
-      fetch(API + "/EURUSD/ohlc?interval=15m&limit=100")
+    // Do not require a fresh tick just to learn whether the market is closed.
+    // allowStale=true returns marketState/stale metadata instead of a misleading 404.
+    const [tickResult, candleResult] = await Promise.allSettled([
+      fetch(API + "/EURUSD?allowStale=true").then(async r => {
+        if (!r.ok) throw new Error("Quote HTTP " + r.status);
+        return r.json();
+      }),
+      fetch(API + "/EURUSD/ohlc?interval=15m&limit=100").then(async r => {
+        if (!r.ok) throw new Error("Candles HTTP " + r.status);
+        return r.json();
+      })
     ]);
 
-    if (!responses[0].ok || !responses[1].ok) {
-      throw new Error("Market data unavailable");
-    }
+    let tick = tickResult.status === "fulfilled" ? tickResult.value : null;
+    let candleData = candleResult.status === "fulfilled" ? candleResult.value : null;
 
-    const tick = await responses[0].json();
-    const candleData = await responses[1].json();
-
-    if (!tick.mid || !Array.isArray(candleData.bars)) {
-      throw new Error("Invalid market response");
-    }
-
-    const age = tick.quoteAgeSeconds;
-
-    if (tick.marketState !== "open" ||
-        tick.stale === true ||
-        (typeof age === "number" && age > 300)) {
-
-      throw new Error("Market feed is stale or closed");
+    if (!candleData || !Array.isArray(candleData.bars)) {
+      throw new Error(candleResult.status === "rejected"
+        ? "Candle feed unavailable: " + candleResult.reason.message
+        : "Invalid candle response");
     }
 
     const bars = candleData.bars
-      .filter(b => !b.isOpen)
-      .sort((a, b) =>
-        new Date(a.openTime) - new Date(b.openTime)
-      );
+      .filter(b => b && b.isOpen !== true)
+      .sort((a, b) => new Date(a.openTime) - new Date(b.openTime));
 
-    if (bars.length < 60) {
-      throw new Error("Not enough completed candles");
-    }
+    if (bars.length < 60) throw new Error("Only " + bars.length + " completed candles received; 60 required.");
 
-    latestClosedCandleKey = String(bars[bars.length-1].openTime);
     const closes = bars.map(b => Number(b.close));
-
-    if (closes.some(v => !Number.isFinite(v))) {
-      throw new Error("Invalid candle prices");
+    if (closes.some(v => !Number.isFinite(v) || v <= 0)) {
+      throw new Error("Candle feed contains invalid prices.");
     }
 
-    const rsi = calculateRSI(closes);
-    const macd = calculateMACD(closes);
+    latestClosedCandleKey = String(bars[bars.length - 1].openTime);
+    const rsiValue = calculateRSI(closes);
+    const macdValue = calculateMACD(closes);
     const e20 = ema(closes, 20);
     const e50 = ema(closes, 50);
 
-    if (rsi === null || macd === null) {
-      throw new Error("Indicator calculation incomplete");
+    if (rsiValue === null || macdValue === null) throw new Error("Indicator calculation incomplete.");
+
+    document.getElementById("rsi").innerText = rsiValue.toFixed(2);
+    document.getElementById("macd").innerText = macdValue.line.toFixed(6);
+    document.getElementById("ema20").innerText = e20.toFixed(5);
+    document.getElementById("ema50").innerText = e50.toFixed(5);
+    document.getElementById("candleStatus").innerText =
+      "Completed 15-minute candles: " + bars.length + " · Source: " + (candleData.source || "biquote");
+
+    const quoteAge = tick && Number.isFinite(Number(tick.quoteAgeSeconds))
+      ? Number(tick.quoteAgeSeconds) : Infinity;
+    const quoteTime = tick && tick.timestamp ? Date.parse(tick.timestamp) : NaN;
+    const quoteFresh = !!tick &&
+      Number.isFinite(Number(tick.mid)) &&
+      Number(tick.mid) > 0 &&
+      tick.marketState === "open" &&
+      tick.stale !== true &&
+      quoteAge <= 300 &&
+      Number.isFinite(quoteTime) &&
+      (Date.now() - quoteTime) <= 300000;
+
+    if (quoteFresh) {
+      currentMarketPrice = Number(tick.mid);
+      document.getElementById("price").innerText = currentMarketPrice.toFixed(5);
+      document.getElementById("priceStatus").innerText =
+        "FRESH INDICATIVE QUOTE · " + (tick.source || "provider");
+      document.getElementById("lastUpdate").innerText =
+        "Quote time: " + new Date(quoteTime).toLocaleString() +
+        " · Age: " + Math.round(quoteAge) + "s";
+      document.getElementById("connection").innerText = "LIVE FEED · INDICATIVE";
+      document.getElementById("connection").className = "green";
+      document.getElementById("currentMarketPrice").innerText = currentMarketPrice.toFixed(5);
+      analyseMarket(rsiValue, macdValue, e20, e50);
+      settlePaperTrade();
+      processAutoPaper();
+    } else {
+      currentMarketPrice = null;
+      const lastMid = tick && Number.isFinite(Number(tick.mid)) ? Number(tick.mid) : null;
+      document.getElementById("price").innerText = lastMid ? lastMid.toFixed(5) : "—";
+      document.getElementById("priceStatus").innerText = tick && tick.marketState === "closed"
+        ? "MARKET CLOSED · showing last indicative quote only"
+        : tick ? "QUOTE STALE / NOT VERIFIED · no entries allowed"
+        : "QUOTE FEED ERROR · candle analysis only";
+      document.getElementById("lastUpdate").innerText =
+        tick && tick.timestamp ? "Last quote: " + new Date(quoteTime).toLocaleString() : "";
+      document.getElementById("currentMarketPrice").innerText = "—";
+      document.getElementById("connection").innerText =
+        tick && tick.marketState === "closed" ? "MARKET CLOSED" : "QUOTE NOT FRESH";
+      document.getElementById("connection").className = "yellow";
+      showSignal("WAIT", tick && tick.marketState === "closed"
+        ? "Market is closed. Indicators are informational only; no paper entries or settlement."
+        : "A fresh, valid quote is unavailable. Indicators are informational only; no paper entries or settlement.");
     }
 
-    document.getElementById("price").innerText =
-      Number(tick.mid).toFixed(5);
-
-    document.getElementById("priceStatus").innerText =
-      "LIVE INDICATIVE PRICE · " + tick.source;
-
-    document.getElementById("lastUpdate").innerText =
-      "Quote time: " + new Date(tick.timestamp).toLocaleString();
-
-    document.getElementById("rsi").innerText =
-      rsi.toFixed(2);
-
-    document.getElementById("macd").innerText =
-      macd.line.toFixed(6);
-
-    document.getElementById("ema20").innerText =
-      e20.toFixed(5);
-
-    document.getElementById("ema50").innerText =
-      e50.toFixed(5);
-
-    document.getElementById("connection").innerText =
-      "🟢 LIVE DATA";
-
-    document.getElementById("connection").className =
-      "green";
-
-    document.getElementById("candleStatus").innerText =
-      "Completed 15-minute candles: " + bars.length;
-
-    currentMarketPrice = Number(tick.mid);
-    document.getElementById("currentMarketPrice").innerText = currentMarketPrice.toFixed(5);
-    analyseMarket(rsi, macd, e20, e50);
-    settlePaperTrade();
-    processAutoPaper();
     renderPaper();
 
   } catch (error) {
-
-    document.getElementById("connection").innerText =
-      "🔴 DATA ERROR";
-
-    document.getElementById("priceStatus").innerText =
-      error.message;
-
-    showSignal("WAIT",
-      "No reliable market data. Trading analysis paused.");
-
-    console.error(error);
-
+    currentMarketPrice = null;
+    document.getElementById("connection").innerText = "FEED ERROR";
+    document.getElementById("connection").className = "red";
+    document.getElementById("price").innerText = "—";
+    document.getElementById("priceStatus").innerText = error.message;
+    document.getElementById("currentMarketPrice").innerText = "—";
+    showSignal("WAIT", "No validated candle data. No analysis or paper entry.");
+    console.error("SAINATH AI feed error:", error);
   } finally {
-
     busy = false;
     btn.disabled = false;
     btn.innerText = "REFRESH MARKET DATA";
-
   }
 }
 
