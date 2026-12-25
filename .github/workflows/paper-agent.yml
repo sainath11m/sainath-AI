@@ -1,0 +1,44 @@
+name: SAINATH AI Autonomous Paper Agent
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+permissions:
+  contents: write
+concurrency:
+  group: sainath-paper-agent
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore paper-only state
+        run: |
+          git fetch origin agent-state || true
+          if git show-ref --verify --quiet refs/remotes/origin/agent-state; then
+            git checkout -B agent-state origin/agent-state
+            git checkout main -- paper_agent.py tests
+          else
+            git checkout --orphan agent-state
+            git rm -rf . >/dev/null 2>&1 || true
+            git checkout main -- paper_agent.py tests
+          fi
+      - name: Validate agent
+        run: python -m unittest discover -s tests -v
+      - name: Run paper-only scan
+        env:
+          SAINATH_MARKET_DATA_URL: ${{ secrets.SAINATH_MARKET_DATA_URL }}
+          SAINATH_PAYOUT_ASSUMPTION: "80"
+        run: python paper_agent.py
+      - name: Persist state and report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add paper-state.json agent-report.json
+          git commit -m "Update autonomous paper trading state" || echo "No state changes"
+          git push origin HEAD:agent-state
