@@ -1,0 +1,25 @@
+name: SAINATH AI Agent Check
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+permissions:
+  contents: read
+concurrency:
+  group: sainath-agent-check
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile safe signal engine
+        run: python -m py_compile agent.py
+      - name: Run agent (configuration check until data adapter is configured)
+        env:
+          SAINATH_MARKET_DATA_URL: ${{ secrets.SAINATH_MARKET_DATA_URL }}
+        run: python agent.py
