@@ -612,7 +612,8 @@ async function loadCloudReport(){
     document.getElementById("cloudAgentUpdated").textContent=error.message;
   }
 }
-\n// Initialize the saved paper account before connecting to the market feed
+
+// Initialize the saved paper account before connecting to the market feed
 renderPaper();
 setModes();
 
@@ -621,7 +622,8 @@ loadData();
 loadCloudReport();
 
 // Refresh quote and candles periodically
-setInterval(loadData, 60000);\nsetInterval(loadCloudReport, 60000);
+setInterval(loadData, 60000);
+setInterval(loadCloudReport, 60000);
 
 </script>
 
