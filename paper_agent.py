@@ -94,7 +94,7 @@ def fetch_market_data():
             candle_payload=json.loads(response.read())
         bars=candle_payload.get("bars",[])
         candles=[{"time":bar.get("openTime"),"close":bar.get("close"),"isOpen":bar.get("isOpen",False)} for bar in bars]
-        instruments.append({"symbol":symbol,"quote":quote,"candles":candles})
+        instruments.append({"symbol":symbol,"quote":{"timestamp":quote.get("timestamp"),"price":quote.get("mid"),"marketState":quote.get("marketState")},"candles":candles})
     return {"instruments":instruments,"source":"BiQuote REST"}
 
 def main():
