@@ -71,6 +71,32 @@ def load_state():
 def save_json(path,obj):
     path.write_text(json.dumps(obj,indent=2,sort_keys=True)+"\n")
 
+def fetch_market_data():
+    """Fetch raw BiQuote REST data and normalize it to the agent schema.
+
+    SAINATH_MARKET_DATA_URL remains available as an optional custom-feed override.
+    Without it, use BiQuote directly; no API key or GitHub secret is required.
+    """
+    endpoint=os.getenv("SAINATH_MARKET_DATA_URL","").strip()
+    if endpoint:
+        req=urllib.request.Request(endpoint,headers={"Accept":"application/json","User-Agent":"SainathAI-PaperAgent/1.0"})
+        with urllib.request.urlopen(req,timeout=20) as response:
+            return json.loads(response.read())
+
+    base=os.getenv("SAINATH_MARKET_DATA_BASE","https://biquote.io").rstrip("/")
+    symbols=[s.strip().upper() for s in os.getenv("SAINATH_SYMBOLS","EURUSD").split(",") if s.strip()]
+    instruments=[]
+    for symbol in symbols:
+        headers={"Accept":"application/json","User-Agent":"SainathAI-PaperAgent/1.0"}
+        with urllib.request.urlopen(urllib.request.Request(f"{base}/api/{symbol}?allowStale=true",headers=headers),timeout=20) as response:
+            quote=json.loads(response.read())
+        with urllib.request.urlopen(urllib.request.Request(f"{base}/api/{symbol}/ohlc?interval=15m&limit=100",headers=headers),timeout=20) as response:
+            candle_payload=json.loads(response.read())
+        bars=candle_payload.get("bars",[])
+        candles=[{"time":bar.get("openTime"),"close":bar.get("close"),"isOpen":bar.get("isOpen",False)} for bar in bars]
+        instruments.append({"symbol":symbol,"quote":quote,"candles":candles})
+    return {"instruments":instruments,"source":"BiQuote REST"}
+
 def main():
     state=load_state(); now=utcnow(); today=now.date().isoformat()
     if state.get("day")!=today:
@@ -131,7 +157,7 @@ def main():
             "reason":reason if quote_ok else "No fresh verified open-market quote; no entry.",
             "quote_ok":quote_ok,"quote_age_seconds":round(quote_age,1) if quote_age<1e8 else None,
             "indicators":ind,"paper_entry_opened":bool(allowed)})
-    report={"status":"ok","generated_at":now.isoformat(),"balance":state["balance"],
+    report={"status":"ok","generated_at":now.isoformat(),"data_source":payload.get("source","custom feed"),"balance":state["balance"],
             "open_trades":sum(t.get("status")=="OPEN" for t in state["trades"]),
             "trades_today":sum(t.get("day")==today for t in state["trades"]),
             "signals":results,"recent_trades":state["trades"][-30:]}
