@@ -235,6 +235,20 @@ th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #344056;white-spac
   <div class="small-note">Reset clears this browser's local paper-trading history and restores the virtual balance to $1,000.</div>
 </div>
 
+<div class="card">
+  <div class="muted">CLOUD AGENT · LAST PUBLISHED REPORT</div>
+  <div class="value" id="cloudAgentStatus">WAITING FOR FIRST RUN</div>
+  <div class="small-note" id="cloudAgentUpdated">The cloud report will appear after the first successful GitHub Actions run.</div>
+  <div class="panel-grid" style="margin-top:12px">
+    <div class="stat"><div class="muted">CLOUD PAPER BALANCE</div><strong id="cloudBalance">--</strong></div>
+    <div class="stat"><div class="muted">OPEN PAPER TRADES</div><strong id="cloudOpenTrades">--</strong></div>
+    <div class="stat"><div class="muted">TRADES TODAY</div><strong id="cloudTradesToday">--</strong></div>
+    <div class="stat"><div class="muted">DATA SOURCE</div><strong id="cloudSource">--</strong></div>
+  </div>
+  <div class="small-note" id="cloudSignals" style="margin-top:12px">No cloud report loaded yet.</div>
+  <button class="secondary" onclick="loadCloudReport()">REFRESH CLOUD REPORT</button>
+</div>
+
 <div class="footer">
   SAINATH AI TRADING AGENT · VERSION 2.0
 </div>
@@ -578,7 +592,27 @@ function resetPaperAccount(){
 }
 
 
-// Initialize the saved paper account before connecting to the market feed
+async function loadCloudReport(){
+  const status=document.getElementById("cloudAgentStatus");
+  try{
+    const url="https://raw.githubusercontent.com/sainath11m/sainath-AI/agent-state/agent-report.json?ts="+Date.now();
+    const response=await fetch(url,{cache:"no-store"});
+    if(!response.ok) throw new Error("No published report yet (HTTP "+response.status+").");
+    const report=await response.json();
+    status.textContent=(report.status||"UNKNOWN").toUpperCase();
+    document.getElementById("cloudAgentUpdated").textContent="Generated: "+(report.generated_at?new Date(report.generated_at).toLocaleString():"unknown");
+    document.getElementById("cloudBalance").textContent=typeof report.balance==="number"?"$"+report.balance.toFixed(2):"--";
+    document.getElementById("cloudOpenTrades").textContent=report.open_trades??"--";
+    document.getElementById("cloudTradesToday").textContent=report.trades_today??"--";
+    document.getElementById("cloudSource").textContent=report.data_source||"--";
+    const lines=(report.signals||[]).map(s=>s.symbol+": "+s.decision+" — "+s.reason);
+    document.getElementById("cloudSignals").textContent=lines.join(" | ")||report.message||"No instrument results.";
+  }catch(error){
+    status.textContent="AWAITING FIRST SUCCESSFUL RUN";
+    document.getElementById("cloudAgentUpdated").textContent=error.message;
+  }
+}
+\n// Initialize the saved paper account before connecting to the market feed
 renderPaper();
 setModes();
 
@@ -586,7 +620,7 @@ setModes();
 loadData();
 
 // Refresh quote and candles periodically
-setInterval(loadData, 60000);
+setInterval(loadData, 60000);\nsetInterval(loadCloudReport, 60000);
 
 </script>
 
