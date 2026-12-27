@@ -101,16 +101,14 @@ def main():
     state=load_state(); now=utcnow(); today=now.date().isoformat()
     if state.get("day")!=today:
         state["day"]=today; state["daily_start"]=float(state["balance"])
-    endpoint=os.getenv("SAINATH_MARKET_DATA_URL","").strip()
-    if not endpoint:
-        report={"status":"needs_configuration","decision":"WAIT","message":"Set repository secret SAINATH_MARKET_DATA_URL to a normalized OHLC JSON endpoint. No trades simulated."}
-        save_json(OUT,report); print(json.dumps(report)); return 0
-    req=urllib.request.Request(endpoint,headers={"Accept":"application/json","User-Agent":"SainathAI-PaperAgent/1.0"})
     try:
-        with urllib.request.urlopen(req,timeout=20) as response: payload=json.loads(response.read())
+        payload=fetch_market_data()
     except Exception as exc:
-        report={"status":"data_error","decision":"WAIT","message":str(exc),"generated_at":now.isoformat()}
-        save_json(OUT,report); print(json.dumps(report)); return 0
+        # Always persist both files, even when the market-data provider is unavailable.
+        report={"status":"data_error","decision":"WAIT","message":str(exc),"generated_at":now.isoformat(),
+                "balance":state["balance"],"open_trades":sum(t.get("status")=="OPEN" for t in state["trades"]),
+                "trades_today":sum(t.get("day")==today for t in state["trades"])}
+        save_json(STATE,state); save_json(OUT,report); print(json.dumps(report)); return 0
     instruments=payload.get("instruments",[])
     results=[]
     # Settle only from a completed 15m candle at/after expiry, never a later arbitrary tick.
