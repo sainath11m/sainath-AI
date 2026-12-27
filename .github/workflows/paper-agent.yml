@@ -39,6 +39,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add paper-state.json agent-report.json
+          git add -A
           git commit -m "Update autonomous paper trading state" || echo "No state changes"
           git push origin HEAD:agent-state
