@@ -1,9 +1,44 @@
 {
   "balance": 990.0,
-  "decision": "WAIT",
-  "generated_at": "2026-12-28T15:30:24.090521+00:00",
-  "message": "<urlopen error [Errno 104] Connection reset by peer>",
+  "data_source": "BiQuote REST",
+  "generated_at": "2026-12-28T16:32:44.094964+00:00",
   "open_trades": 0,
-  "status": "data_error",
+  "recent_trades": [
+    {
+      "candle_time": "2026-12-28T12:00:00+00:00",
+      "day": "2026-12-28",
+      "entry": 1.067065,
+      "exit": 1.067835,
+      "expires_at": "2026-12-28T12:31:12.985634+00:00",
+      "opened_at": "2026-12-28T12:16:12.985634+00:00",
+      "payout": 80.0,
+      "pnl": -10.0,
+      "settled_at": "2026-12-28T13:39:54.847521+00:00",
+      "side": "SELL",
+      "stake": 10.0,
+      "status": "LOSS",
+      "symbol": "EURUSD"
+    }
+  ],
+  "signals": [
+    {
+      "decision": "WAIT",
+      "indicators": {
+        "candle_age_seconds": 1065.7,
+        "candle_time": "2026-12-28T16:15:00+00:00",
+        "ema20": 1.0674415167109848,
+        "ema50": 1.0679857943178304,
+        "macd": -0.00022989159853659125,
+        "macd_signal": -0.0002826360265776441,
+        "rsi": 48.755
+      },
+      "paper_entry_opened": false,
+      "quote_age_seconds": 0.1,
+      "quote_ok": true,
+      "reason": "EMA20/50 + MACD + RSI confirmation",
+      "symbol": "EURUSD"
+    }
+  ],
+  "status": "ok",
   "trades_today": 1
 }
