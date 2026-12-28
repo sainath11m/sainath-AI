@@ -1,38 +1,9 @@
 {
   "balance": 990.0,
-  "data_source": "BiQuote REST",
-  "generated_at": "2026-12-28T14:34:59.016732+00:00",
+  "decision": "WAIT",
+  "generated_at": "2026-12-28T15:30:24.090521+00:00",
+  "message": "<urlopen error [Errno 104] Connection reset by peer>",
   "open_trades": 0,
-  "recent_trades": [
-    {
-      "candle_time": "2026-12-28T12:00:00+00:00",
-      "day": "2026-12-28",
-      "entry": 1.067065,
-      "exit": 1.067835,
-      "expires_at": "2026-12-28T12:31:12.985634+00:00",
-      "opened_at": "2026-12-28T12:16:12.985634+00:00",
-      "payout": 80.0,
-      "pnl": -10.0,
-      "settled_at": "2026-12-28T13:39:54.847521+00:00",
-      "side": "SELL",
-      "stake": 10.0,
-      "status": "LOSS",
-      "symbol": "EURUSD"
-    }
-  ],
-  "signals": [
-    {
-      "decision": "WAIT",
-      "indicators": {
-        "age": 1213.576014
-      },
-      "paper_entry_opened": false,
-      "quote_age_seconds": -3.0,
-      "quote_ok": true,
-      "reason": "Candle timestamp outside freshness window",
-      "symbol": "EURUSD"
-    }
-  ],
-  "status": "ok",
+  "status": "data_error",
   "trades_today": 1
 }
