@@ -3,7 +3,7 @@
   "daily_start": 1000.0,
   "day": "2026-12-28",
   "last_candle": {
-    "EURUSD": "2026-12-28T12:00:00+00:00"
+    "EURUSD": "2026-12-28T17:15:00+00:00"
   },
   "trades": [
     {
@@ -19,6 +19,18 @@
       "side": "SELL",
       "stake": 10.0,
       "status": "LOSS",
+      "symbol": "EURUSD"
+    },
+    {
+      "candle_time": "2026-12-28T17:15:00+00:00",
+      "day": "2026-12-28",
+      "entry": 1.066675,
+      "expires_at": "2026-12-28T17:44:58.902835+00:00",
+      "opened_at": "2026-12-28T17:29:58.902835+00:00",
+      "payout": 80.0,
+      "side": "SELL",
+      "stake": 9.9,
+      "status": "OPEN",
       "symbol": "EURUSD"
     }
   ]
