@@ -1,7 +1,7 @@
 {
   "balance": 987.94,
   "data_source": "BiQuote REST",
-  "generated_at": "2026-12-29T19:19:54.990616+00:00",
+  "generated_at": "2026-12-29T20:15:49.783976+00:00",
   "open_trades": 0,
   "recent_trades": [
     {
@@ -69,16 +69,16 @@
     {
       "decision": "WAIT",
       "indicators": {
-        "candle_age_seconds": 1196.2,
-        "candle_time": "2026-12-29T19:00:00+00:00",
-        "ema20": 1.06446662298468,
-        "ema50": 1.0657141023761998,
-        "macd": -0.0010775998987635482,
-        "macd_signal": -0.001017131906924984,
-        "rsi": 29.421
+        "candle_age_seconds": 951.0,
+        "candle_time": "2026-12-29T20:00:00+00:00",
+        "ema20": 1.0637960289489412,
+        "ema50": 1.0652372673972534,
+        "macd": -0.001093254820386802,
+        "macd_signal": -0.0010975859077699084,
+        "rsi": 27.714
       },
       "paper_entry_opened": false,
-      "quote_age_seconds": 2.0,
+      "quote_age_seconds": 2.8,
       "quote_ok": true,
       "reason": "EMA20/50 + MACD + RSI confirmation",
       "symbol": "EURUSD"
