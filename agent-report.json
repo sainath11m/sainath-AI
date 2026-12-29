@@ -1,7 +1,7 @@
 {
   "balance": 980.1,
   "data_source": "BiQuote REST",
-  "generated_at": "2026-12-29T08:09:19.082786+00:00",
+  "generated_at": "2026-12-29T09:09:52.082363+00:00",
   "open_trades": 0,
   "recent_trades": [
     {
@@ -39,7 +39,7 @@
     {
       "decision": "WAIT",
       "indicators": {
-        "age": 1463.713071
+        "age": 1496.150775
       },
       "paper_entry_opened": false,
       "quote_age_seconds": -0.9,
