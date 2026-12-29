@@ -1,7 +1,7 @@
 {
   "balance": 980.1,
   "data_source": "BiQuote REST",
-  "generated_at": "2026-12-29T03:25:08.964194+00:00",
+  "generated_at": "2026-12-29T05:28:04.356442+00:00",
   "open_trades": 0,
   "recent_trades": [
     {
@@ -39,10 +39,10 @@
     {
       "decision": "WAIT",
       "indicators": {
-        "age": 1511.465757
+        "age": 1686.980108
       },
       "paper_entry_opened": false,
-      "quote_age_seconds": 4.0,
+      "quote_age_seconds": 3.4,
       "quote_ok": true,
       "reason": "Candle timestamp outside freshness window",
       "symbol": "EURUSD"
