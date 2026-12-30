@@ -1,8 +1,8 @@
 {
   "balance": 987.94,
   "data_source": "BiQuote REST",
-  "generated_at": "2026-12-30T08:50:07.953723+00:00",
-  "open_trades": 0,
+  "generated_at": "2026-12-30T09:45:56.674927+00:00",
+  "open_trades": 1,
   "recent_trades": [
     {
       "candle_time": "2026-12-28T12:00:00+00:00",
@@ -63,21 +63,39 @@
       "stake": 9.88,
       "status": "DRAW",
       "symbol": "EURUSD"
+    },
+    {
+      "candle_time": "2026-12-30T09:30:00+00:00",
+      "day": "2026-12-30",
+      "entry": 1.061045,
+      "expires_at": "2026-12-30T10:00:56.674927+00:00",
+      "opened_at": "2026-12-30T09:45:56.674927+00:00",
+      "payout": 80.0,
+      "side": "SELL",
+      "stake": 9.88,
+      "status": "OPEN",
+      "symbol": "EURUSD"
     }
   ],
   "signals": [
     {
-      "decision": "WAIT",
+      "decision": "SELL",
       "indicators": {
-        "age": 1222.311981
+        "candle_age_seconds": 958.5,
+        "candle_time": "2026-12-30T09:30:00+00:00",
+        "ema20": 1.0618121161291716,
+        "ema50": 1.06252135756596,
+        "macd": -0.00042849944389855565,
+        "macd_signal": -0.00025847832003374666,
+        "rsi": 37.385
       },
-      "paper_entry_opened": false,
-      "quote_age_seconds": -8.0,
+      "paper_entry_opened": true,
+      "quote_age_seconds": 2.7,
       "quote_ok": true,
-      "reason": "Candle timestamp outside freshness window",
+      "reason": "EMA20/50 + MACD + RSI confirmation",
       "symbol": "EURUSD"
     }
   ],
   "status": "ok",
-  "trades_today": 0
+  "trades_today": 1
 }
