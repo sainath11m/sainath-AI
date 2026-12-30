@@ -1,5 +1,5 @@
 {
-  "balance": 987.94,
+  "balance": 995.84,
   "daily_start": 987.94,
   "day": "2026-12-30",
   "last_candle": {
@@ -70,12 +70,15 @@
       "candle_time": "2026-12-30T09:30:00+00:00",
       "day": "2026-12-30",
       "entry": 1.061045,
+      "exit": 1.060995,
       "expires_at": "2026-12-30T10:00:56.674927+00:00",
       "opened_at": "2026-12-30T09:45:56.674927+00:00",
       "payout": 80.0,
+      "pnl": 7.9,
+      "settled_at": "2026-12-30T10:43:15.971789+00:00",
       "side": "SELL",
       "stake": 9.88,
-      "status": "OPEN",
+      "status": "WIN",
       "symbol": "EURUSD"
     }
   ]
