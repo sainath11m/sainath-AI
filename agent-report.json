@@ -1,7 +1,7 @@
 {
   "balance": 976.02,
   "data_source": "BiQuote REST",
-  "generated_at": "2026-12-31T22:50:09.507749+00:00",
+  "generated_at": "2026-12-31T23:30:14.275547+00:00",
   "open_trades": 0,
   "recent_trades": [
     {
@@ -114,10 +114,10 @@
     {
       "decision": "WAIT",
       "indicators": {
-        "age": 4810.587689
+        "age": 7215.514592
       },
       "paper_entry_opened": false,
-      "quote_age_seconds": 3098.5,
+      "quote_age_seconds": 5503.3,
       "quote_ok": false,
       "reason": "No fresh verified open-market quote; no entry.",
       "symbol": "EURUSD"
