@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220"><title>SAINATH AI · Tournament Command</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131f32;--panel2:#0f1a2b;--line:#263750;--muted:#9aabc2;--text:#eef4ff;--blue:#5b9cff;--green:#3ed6a0;--amber:#f5c76a;--red:#ff737d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#1b3152 0,transparent 35%),var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:20px}
+main{max-width:1100px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.brand{font-weight:800;letter-spacing:.12em}.sub,.muted{color:var(--muted)}.sub{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+a{color:#9bc4ff;text-decoration:none}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--amber);font-size:12px}
+h1{font-size:clamp(25px,4vw,38px);line-height:1.1;margin:26px 0 8px}h2{font-size:16px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.card{background:linear-gradient(145deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}.stat{font-size:26px;font-weight:750;margin-top:7px;overflow-wrap:anywhere}.label{font-size:11px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase}.small{font-size:12px;color:var(--muted)}.cols{display:grid;grid-template-columns:1.1fr .9fr;gap:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.fieldgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:block;color:var(--muted);font-size:12px}input{display:block;width:100%;margin-top:5px;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0b1525;color:var(--text);font-size:16px}button{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:#071426;font-weight:750;cursor:pointer;margin-top:12px}button.secondary{background:#263750;color:var(--text)}.good{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}.market{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.tile{background:#0d192a;border:1px solid var(--line);border-radius:11px;padding:12px}.tile strong{display:block;margin:5px 0}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}.foot{margin:20px 0;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:760px){body{padding:13px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}.market{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.fieldgrid{grid-template-columns:1fr}.stat{font-size:22px}}
+</style></head>
+<body><main>
+<header class="top"><div><div class="brand">SAINATH AI</div><div class="small">TOURNAMENT COMMAND · ADVISORY / PAPER ONLY</div></div><div class="row"><span id="agentBadge" class="pill">CLOUD REPORT CHECKING</span><a href="./index.html">← Main dashboard</a></div></header>
+<h1>Tournament Command Center</h1><div class="muted">A disciplined competition view: verified signals, manual leaderboard snapshots and risk-first paper tracking.</div>
+<section class="grid">
+<div class="card"><div class="label">Tournament balance · last saved</div><div class="stat" id="balanceStat">—</div><div class="small">Enter a fresh screenshot value below</div></div>
+<div class="card"><div class="label">Current rank · last saved</div><div class="stat" id="rankStat">—</div><div class="small">Manual snapshot, not live account data</div></div>
+<div class="card"><div class="label">Gap to top 5</div><div class="stat" id="gapStat">—</div><div class="small">Rank positions to close</div></div>
+<div class="card"><div class="label">Cloud paper balance</div><div class="stat" id="paperStat">—</div><div class="small" id="reportTime">Waiting for report</div></div>
+</section>
+<section class="cols">
+<div class="card"><div class="row"><h2>Leaderboard snapshot</h2><span class="pill">MANUAL ENTRY</span></div>
+<div class="fieldgrid">
+<label>Tournament balance ($)<input id="tBalance" type="number" min="0" step=".01" placeholder="Enter current balance"></label>
+<label>Your current rank<input id="tRank" type="number" min="1" step="1" placeholder="Enter current rank"></label>
+<label>Target rank<input id="tTarget" type="number" min="1" step="1" value="5"></label>
+<label>Snapshot note<input id="tNote" type="text" maxlength="80" placeholder="e.g. screenshot after round"></label>
+</div><button id="saveSnapshot">SAVE SNAPSHOT</button><div class="small" id="saveStatus">No new snapshot saved in this browser yet.</div>
+<p class="small">Previous reported snapshot: $633.58 and rank 18 (Dec 25 context). It is historical only and is not preloaded as today's balance or rank.</p>
+</div>
+<div class="card"><h2>Competition guardrails</h2>
+<div class="row"><span>Paid rebuys</span><strong class="good">OFF</strong></div>
+<div class="row"><span>Real-money automation</span><strong class="good">DISABLED</strong></div>
+<div class="row"><span>Paper stake model</span><strong>1% / trade</strong></div>
+<div class="row"><span>Daily paper trade cap</span><strong>10</strong></div>
+<div class="row"><span>Loss protection</span><strong>3% daily stop</strong></div>
+<div class="row"><span>Martingale / stake chase</span><strong class="good">BLOCKED</strong></div>
+<p class="small">This is a research and simulation assistant. It does not connect to broker execution or submit tournament orders.</p>
+</div></section>
+<section class="card" style="margin-top:12px"><div class="row"><h2>Market scanner</h2><span id="scanStatus" class="pill">REPORT NOT LOADED</span></div>
+<p class="small" id="scanNote">Cloud report is being checked. Any BUY/SELL candidate must have a fresh quote and completed candles.</p>
+<div class="market" id="markets"><div class="tile"><span class="label">EUR / USD</span><strong>WAIT</strong><span class="small">Awaiting cloud report</span></div></div>
+<div class="small" style="margin-top:12px">Additional assets mentioned for review: Bitcoin, Gold, Silver, Crude Oil, Gold/Silver and USD/THB. They remain disabled until their exact IQ Option tournament symbols and supported data feeds are verified.</div>
+</section>
+<section class="card" style="margin-top:12px"><div class="row"><h2>Recent paper trades</h2><button id="refresh" class="secondary" style="margin:0">REFRESH REPORT</button></div>
+<div class="tablewrap"><table><thead><tr><th>Instrument</th><th>Side</th><th>Entry</th><th>Result</th><th>P/L</th></tr></thead><tbody id="trades"><tr><td colspan="5" class="muted">No cloud report loaded.</td></tr></tbody></table></div>
+<div class="small" id="reportStatus" style="margin-top:10px">Report status: checking…</div></section>
+<div class="foot">SAINATH AI · TOURNAMENT MODE · DATA MUST BE VERIFIED BEFORE ANY DECISION</div>
+</main>
+<script>
+const REPORT_URL="https://raw.githubusercontent.com/sainath11m/sainath-AI/agent-state/agent-report.json";
+const KEY="sainath_tournament_snapshot_v1";
+function money(v){return "$"+Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+function readSnapshot(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
+function renderSnapshot(){const s=readSnapshot();if(!s){return}document.getElementById("balanceStat").textContent=money(s.balance);document.getElementById("rankStat").textContent="#"+s.rank;document.getElementById("gapStat").textContent=Math.max(0,s.rank-s.target)+" places";document.getElementById("tBalance").value=s.balance;document.getElementById("tRank").value=s.rank;document.getElementById("tTarget").value=s.target;document.getElementById("tNote").value=s.note||"";document.getElementById("saveStatus").textContent="Saved "+new Date(s.savedAt).toLocaleString()+" · "+(s.note||"No note")}
+document.getElementById("saveSnapshot").addEventListener("click",()=>{const balance=Number(document.getElementById("tBalance").value),rank=Number(document.getElementById("tRank").value),target=Number(document.getElementById("tTarget").value);if(!Number.isFinite(balance)||balance<0||!Number.isInteger(rank)||rank<1||!Number.isInteger(target)||target<1){document.getElementById("saveStatus").textContent="Enter a valid balance and positive whole-number ranks.";return}const s={balance,rank,target,note:document.getElementById("tNote").value,savedAt:new Date().toISOString()};localStorage.setItem(KEY,JSON.stringify(s));renderSnapshot()});
+async function loadReport(){const badge=document.getElementById("agentBadge");badge.textContent="CHECKING CLOUD";try{const res=await fetch(REPORT_URL+"?ts="+Date.now(),{cache:"no-store"});if(!res.ok)throw new Error("HTTP "+res.status);const r=await res.json();document.getElementById("paperStat").textContent=typeof r.balance==="number"?money(r.balance):"—";document.getElementById("reportTime").textContent="Generated "+(r.generated_at?new Date(r.generated_at).toLocaleString():"unknown");document.getElementById("reportStatus").textContent="Report status: "+(r.status||"unknown")+" · Source: "+(r.data_source||"not stated");badge.textContent=r.status==="ok"?"CLOUD REPORT OK":"CLOUD DATA ISSUE";badge.style.color=r.status==="ok"?"var(--green)":"var(--amber)";document.getElementById("scanStatus").textContent="EUR/USD TEST FEED";const signals=r.signals||[];document.getElementById("markets").innerHTML=signals.length?signals.map(s=>'<div class="tile"><span class="label">'+escapeHtml(s.symbol)+'</span><strong class="'+(s.decision==="BUY"?"good":s.decision==="SELL"?"bad":"warn")+'">'+escapeHtml(s.decision||"WAIT")+'</strong><span class="small">'+escapeHtml(s.reason||"No reason provided")+'</span></div>').join(""):'<div class="tile"><span class="label">EUR / USD</span><strong class="warn">WAIT</strong><span class="small">No instrument result in report</span></div>';document.getElementById("scanNote").textContent="Cloud report generated at "+(r.generated_at?new Date(r.generated_at).toLocaleString():"unknown")+". Feed: "+(r.data_source||"unknown")+". BUY/SELL candidates are advisory only; stale or missing data means WAIT.";const ts=r.recent_trades||[];document.getElementById("trades").innerHTML=ts.length?ts.slice().reverse().slice(0,12).map(t=>'<tr><td>'+escapeHtml(t.symbol||"—")+'</td><td>'+escapeHtml(t.side||"—")+'</td><td>'+ (Number.isFinite(Number(t.entry))?Number(t.entry).toFixed(5):"—")+'</td><td>'+escapeHtml(t.status||"OPEN")+'</td><td>'+ (Number.isFinite(Number(t.pnl))?money(t.pnl):"—")+'</td></tr>').join(""):'<tr><td colspan="5" class="muted">No paper trades recorded.</td></tr>';}catch(e){badge.textContent="REPORT UNAVAILABLE";badge.style.color="var(--amber)";document.getElementById("reportStatus").textContent="Report status: "+e.message;document.getElementById("scanStatus").textContent="WAIT · NO DATA";document.getElementById("scanNote").textContent="No verified cloud report. Do not treat missing data as a signal."}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+document.getElementById("refresh").addEventListener("click",loadReport);renderSnapshot();loadReport();setInterval(loadReport,60000);
+</script></body></html>
