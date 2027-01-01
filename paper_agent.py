@@ -84,7 +84,7 @@ def fetch_market_data():
             return json.loads(response.read())
 
     base=os.getenv("SAINATH_MARKET_DATA_BASE","https://biquote.io").rstrip("/")
-    symbols=[s.strip().upper() for s in os.getenv("SAINATH_SYMBOLS","EURUSD").split(",") if s.strip()]
+    symbols=[s.strip().upper() for s in os.getenv("SAINATH_SYMBOLS","EURUSD,GBPUSD,USDJPY,AUDUSD").split(",") if s.strip()]
     instruments=[]
     for symbol in symbols:
         headers={"Accept":"application/json","User-Agent":"SainathAI-PaperAgent/1.0"}
