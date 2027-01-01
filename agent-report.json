@@ -1,7 +1,7 @@
 {
   "balance": 976.02,
   "data_source": "BiQuote REST",
-  "generated_at": "2027-01-01T09:46:29.688486+00:00",
+  "generated_at": "2027-01-01T10:44:05.390910+00:00",
   "open_trades": 0,
   "recent_trades": [
     {
@@ -114,10 +114,10 @@
     {
       "decision": "WAIT",
       "indicators": {
-        "age": 44192.91802
+        "age": 47648.518922
       },
       "paper_entry_opened": false,
-      "quote_age_seconds": 42478.7,
+      "quote_age_seconds": 45934.4,
       "quote_ok": false,
       "reason": "No fresh verified open-market quote; no entry.",
       "symbol": "EURUSD"
@@ -125,10 +125,10 @@
     {
       "decision": "WAIT",
       "indicators": {
-        "age": 44192.918188
+        "age": 47648.518994
       },
       "paper_entry_opened": false,
-      "quote_age_seconds": 42484.7,
+      "quote_age_seconds": 45940.4,
       "quote_ok": false,
       "reason": "No fresh verified open-market quote; no entry.",
       "symbol": "GBPUSD"
@@ -136,10 +136,10 @@
     {
       "decision": "WAIT",
       "indicators": {
-        "age": 44192.918291
+        "age": 47648.519038
       },
       "paper_entry_opened": false,
-      "quote_age_seconds": 42462.7,
+      "quote_age_seconds": 45918.4,
       "quote_ok": false,
       "reason": "No fresh verified open-market quote; no entry.",
       "symbol": "USDJPY"
@@ -147,10 +147,10 @@
     {
       "decision": "WAIT",
       "indicators": {
-        "age": 44192.918379
+        "age": 47648.519077
       },
       "paper_entry_opened": false,
-      "quote_age_seconds": 42474.7,
+      "quote_age_seconds": 45930.4,
       "quote_ok": false,
       "reason": "No fresh verified open-market quote; no entry.",
       "symbol": "AUDUSD"
